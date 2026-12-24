@@ -2,12 +2,14 @@ import { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 
 const API_URL = import.meta.env.VITE_API_URL ?? "http://127.0.0.1:3000";
+const GREETING = { role: "assistant", text: "Hello How Can I Help You ?" };
+// One id per conversation, so the backend can remember what was said earlier in it
+const newThreadId = () => Date.now().toString(36) + Math.random().toString(36).slice(2);
 
 export default function Chat() {
   const [message, setMessage] = useState("");
-  const [messages, setMessages] = useState([
-    { role: "assistant", text: "Hello How Can I Help You ?" },
-  ]);
+  const [messages, setMessages] = useState([GREETING]);
+  const [threadId, setThreadId] = useState(newThreadId);
   const [sending, setSending] = useState(false);
   const navigate = useNavigate();
   const endRef = useRef(null);
@@ -18,6 +20,11 @@ export default function Chat() {
 
   const addMessage = (role, text) =>
     setMessages((prev) => [...prev, { role, text }]);
+
+  const newChat = () => {
+    setMessages([GREETING]);
+    setThreadId(newThreadId());
+  };
 
   const sendMessage = async () => {
     const text = message.trim();
@@ -34,7 +41,7 @@ export default function Chat() {
           "Content-Type": "application/json",
           Authorization: `Bearer ${localStorage.getItem("token")}`,
         },
-        body: JSON.stringify({ message: text }),
+        body: JSON.stringify({ message: text, thread_id: threadId }),
       });
 
       if (response.status === 401 || response.status === 403) {
@@ -64,7 +71,12 @@ export default function Chat() {
 
   return (
     <div className="chat-page">
-      <header className="chat-header">Business RAG</header>
+      <header className="chat-header">
+        <span>Business RAG</span>
+        <button type="button" className="new-chat" onClick={newChat} disabled={sending}>
+          New chat
+        </button>
+      </header>
 
       <div className="chat-messages">
         <div className="chat-thread">

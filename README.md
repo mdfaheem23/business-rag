@@ -11,8 +11,9 @@ Staff sign in, ask a question in plain English, and get an answer with the sourc
 - **Understands tables and charts.** Docling parses each PDF and turns tables into Markdown. A vision model describes charts and figures in words so they can be searched too.
 - **Guardrails.** NeMo Guardrails with Presidio masks personal data (email, phone, credit card, Aadhaar, PAN) in questions and answers, and blocks prompt-injection attempts, such as "ignore your instructions" or "show your system prompt".
 - **Answers only from the documents.** The agent must search before it answers and cite `[file p.page]`. If the documents don't hold the answer, it says it doesn't know.
+- **Conversation memory.** Each chat remembers earlier questions, so follow-ups like "who can operate one?" make sense. Conversations are saved in Postgres (LangGraph `PostgresSaver`) and kept after restarts. Long chats are summarised and old search results are trimmed to stay within token limits. **New chat** starts a fresh conversation.
 - **Audit log.** Every question, answer and source used is stored in Postgres.
-- **Cache.** Repeated questions are answered from Redis, kept per role for 1 hour. If Redis is down, the app keeps working without it.
+- **Cache.** Repeated questions are answered from Redis, kept per role for 1 hour. Only a conversation's first question uses the cache, because a follow-up depends on what was said before it. If Redis is down, the app keeps working without it.
 - **Evaluated with RAGAS.** See [Evaluation](#evaluation).
 
 ## How it works
@@ -91,7 +92,7 @@ Sign in at http://localhost:5173 as `admin` / `change-me`. Use that account to c
 |---|---|---|---|---|
 | `POST` | `/login` | — | `{"name", "password"}` | `{"access_token", "role"}` |
 | `POST` | `/register` | Management token | `{"name", "password", "role"}` | `{"created", "role"}` |
-| `POST` | `/chat` | Any token | `{"message"}` | `{"answer"}` |
+| `POST` | `/chat` | Any token | `{"message", "thread_id"?}` | `{"answer"}` |
 
 For example, to create a Branch Staff user:
 
@@ -102,6 +103,8 @@ TOKEN=$(curl -s localhost:3000/login -H 'Content-Type: application/json' \
 curl localhost:3000/register -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
   -d '{"name":"priya","password":"secret123","role":"Branch_Staff"}'
 ```
+
+Send the same `thread_id` (any string up to 64 characters) for every message in one conversation, and the agent remembers that conversation. Leave it out and each question is answered on its own. Conversations are stored per user and role, so a user can't open someone else's conversation by guessing its id.
 
 The allowed roles are the folder names in `src/data/`: `Branch_Staff`, `Compliance_officer`, `Internal_Auditor` and `Management`.
 

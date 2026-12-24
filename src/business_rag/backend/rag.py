@@ -1,4 +1,6 @@
 from langchain.agents import create_agent
+from langchain.agents.middleware import SummarizationMiddleware, ContextEditingMiddleware, ClearToolUsesEdit
+from langchain_core.messages import HumanMessage, AIMessage
 from langchain_core.tools import tool
 from langchain_groq import ChatGroq
 from business_rag.backend.guardrails import Guardrails
@@ -10,9 +12,12 @@ SYSTEM_PROMPT = ("You are an assistant for company documents only. Always call s
 
 
 class RAG:
-    def __init__(self, store, embeddings, ledger, cache, models="qwen/qwen3.8-27b"):
+    # checkpointer: saves each conversation so follow-ups ("what about the second one?") make sense.
+    # Leave it as None (e.g. in evals) and every question is answered on its own.
+    def __init__(self, store, embeddings, ledger, cache, models="qwen/qwen3.8-27b", checkpointer=None):
         self.store, self.embedder, self.ledger, self.cache = store, embeddings, ledger, cache
         self.llm = ChatGroq(model=models, max_retries=10)
+        self.checkpointer = checkpointer
 
     def agent(self, access, sources):
         @tool
@@ -24,16 +29,37 @@ class RAG:
             sources.extend({"source": h["source"], "page": h["page"]} for h in hits)
             return "\n\n".join(f"{h['source']}/{h['page']}/{h['embed_text']}" for h in hits)
 
+        middleware = [Guardrails()]
+        if self.checkpointer:
+            middleware += [
+                # Long chat: squash older turns into a short summary, keep the last few as they are.
+                SummarizationMiddleware(model=self.llm, trigger=("tokens", 4000), keep=("messages", 6)),
+                # Old search results are the bulk of the history; the model only sees the latest one.
+                ContextEditingMiddleware(edits=[ClearToolUsesEdit(trigger=2000, keep=1)]),
+            ]
         return create_agent(model=self.llm, tools=[search_document], system_prompt=SYSTEM_PROMPT,
-                            middleware=[Guardrails()])
+                            middleware=middleware, checkpointer=self.checkpointer)
 
-    def ask(self, user_id, question, access):
-        if cached := self.cache.get(question, access):
+    def ask(self, user_id, question, access, thread_id=None):
+        sources = []
+        agent = self.agent(access, sources)
+        config, follow_up = None, False
+        if self.checkpointer and thread_id:
+            # user and role are part of the key, so nobody can open another person's conversation
+            config = {"configurable": {"thread_id": f"{access}:{user_id}:{thread_id}"}}
+            follow_up = self.checkpointer.get_tuple(config) is not None
+
+        # The cache only answers a conversation's first question. A follow-up like
+        # "and the deadline?" means something different in every conversation.
+        if not follow_up and (cached := self.cache.get(question, access)):
+            if config:  # still remember it, so the next question has context
+                agent.update_state(config, {"messages": [HumanMessage(question), AIMessage(cached)]}, as_node="model")
             self.ledger.log(user_id, access, question, cached, [{"cached": "True"}])
             return cached
-        sources = []
-        response = self.agent(access, sources).invoke({"messages": [{"role": "user", "content": question}]})
+
+        response = agent.invoke({"messages": [{"role": "user", "content": question}]}, config)
         answer = response["messages"][-1].content
-        self.cache.set(question, access, answer)
+        if not follow_up:
+            self.cache.set(question, access, answer)
         self.ledger.log(user_id, access, question, answer, sources)
         return answer

@@ -1,6 +1,6 @@
 from fastapi import FastAPI,Request,Depends,HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from contextlib import asynccontextmanager
 from business_rag.backend.vector_store import VectorStore
 from business_rag.backend.embedding import Embedder
@@ -9,7 +9,10 @@ from business_rag.backend.cache import Cache
 from business_rag.backend.rag import RAG
 from business_rag.backend.documents import DocumentLoader
 from pathlib import Path
+import os
 import psycopg
+from psycopg.rows import dict_row
+from langgraph.checkpoint.postgres import PostgresSaver
 from business_rag.backend.auth import create_token,current_user,hasher
 
 SRC_DIR = Path(__file__).resolve().parents[2]      # .../src
@@ -21,17 +24,23 @@ async def lifespan(app: FastAPI):
     vector_db = None
     ledger = None
     cache = None
+    memory_conn = None
 
     try:
         embedder = Embedder()
         vector_db = VectorStore(path=str(PROJECT_ROOT / "qdrant_db"))
         ledger = Ledger()
         cache = Cache()
+        # Conversation memory, saved in Postgres so it survives restarts
+        memory_conn = psycopg.connect(os.getenv("DATABASE_URL", "postgresql://postgres:postgres@localhost:5432/business_rag"),
+                                      autocommit=True, prepare_threshold=0, row_factory=dict_row)
+        checkpointer = PostgresSaver(memory_conn)
+        checkpointer.setup()   # creates its tables the first time
         docs = DocumentLoader().documents(str(SRC_DIR),skip=vector_db.stored_files())
         
         if docs:
                 vector_db.upsert(embedder.embed(docs))
-        rag = RAG(vector_db,embedder,ledger,cache)
+        rag = RAG(vector_db,embedder,ledger,cache,checkpointer=checkpointer)
         app.state.rag = rag
         app.state.ledger = ledger
         yield
@@ -41,6 +50,8 @@ async def lifespan(app: FastAPI):
             cache.r.close()
         if ledger is not None:
             ledger.conn.close()
+        if memory_conn is not None:
+            memory_conn.close()
         if vector_db is not None:
             vector_db.client.close()
 
@@ -71,6 +82,7 @@ class RegisterRequest(BaseModel):
 
 class Chat(BaseModel):
     message:str
+    thread_id:str | None = Field(None, max_length=64)   # one per conversation; the frontend makes a new one for "New chat"
 
 @app.post("/login")
 def login(request:Request,body:LoginRequest):
@@ -95,5 +107,5 @@ def register(request:Request,body:RegisterRequest,user:dict=Depends(current_user
 
 @app.post("/chat")
 def chat(request:Request,body:Chat,user:dict=Depends(current_user)):
-    answer = request.app.state.rag.ask(user["user_id"],body.message,user["role"])
+    answer = request.app.state.rag.ask(user["user_id"],body.message,user["role"],body.thread_id)
     return {"answer":answer}

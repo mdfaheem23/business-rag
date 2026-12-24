@@ -76,11 +76,27 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
 .chat-page { height: 100%; display: flex; flex-direction: column; }
 
 .chat-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
   padding: 0.8rem 1.2rem;
   font-weight: 600;
   color: var(--muted);
   border-bottom: 1px solid var(--border);
 }
+
+.new-chat {
+  font: inherit;
+  font-size: 0.85rem;
+  color: var(--muted);
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.3rem 0.8rem;
+  cursor: pointer;
+}
+.new-chat:hover:not(:disabled) { color: inherit; }
+.new-chat:disabled { opacity: 0.5; cursor: default; }
 
 .chat-messages { flex: 1; overflow-y: auto; padding: 1.5rem 1rem; }
 
