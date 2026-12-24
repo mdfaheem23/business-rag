@@ -65,5 +65,6 @@ Ledger().upsert_user(\"admin\", PasswordHash.recommended().hash(sys.stdin.read()
 print(\"admin ready\")"'
 fi
 
+SITE="$("${SSH[@]}" 'grep "^SITE_ADDRESS=" ~/app/.env | cut -d= -f2')"   # the address the server actually uses
 echo
 echo "Done: https://$SITE   (the first HTTPS visit can take ~30 s while Caddy gets the certificate)"
