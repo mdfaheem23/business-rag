@@ -10,8 +10,93 @@
     "reference": "A BC-BO is a fixed-point service delivery unit operated by a Business Correspondent or, where the BC is a Juridical BC, by its BC sub-agent, through which a bank provides the services specified in paragraph 54M of the Directions."
   },
   {
+    "access": "Branch_Staff",
+    "question": "For how many hours a day and days a week must a BC-BO provide services?",
+    "reference": "A BC-BO must provide services on behalf of the bank for a minimum of four hours per day for at least five days a week, in a dedicated manner, meaning only services authorised by the bank are provided through it. The minimum does not apply in exceptional or unforeseen circumstances such as natural calamities or law and order problems, or on holidays under the Negotiable Instruments Act, 1881."
+  },
+  {
+    "access": "Branch_Staff",
+    "question": "When is a Business Correspondent classified as inactive?",
+    "reference": "If there is no login or financial or non-financial transaction for a continuous period of 60 days at a BC-BO or BC-BT, the individual BCs or BC sub-agents operating it are classified as 'inactive' and reported as such on the IBA BC registry portal."
+  },
+  {
+    "access": "Branch_Staff",
+    "question": "Which service points are not treated as a Business Correspondent - Banking Touchpoint (BC-BT)?",
+    "reference": "Extension Counters, ATMs, E-lobbies, Bunch Note Acceptor Machines (BNAM), Cash Deposit Machines (CDM) / Recyclers, Point of Sale (PoS) terminals and E-Kiosks are not treated as a BC-BT."
+  },
+  {
+    "access": "Branch_Staff",
+    "question": "When can a customer approach the RBI Ombudsman about a complaint on Business Correspondent services?",
+    "reference": "The complainant can approach the RBI Ombudsman if the bank rejected the complaint wholly or partly and the complainant is not satisfied with the reply, or if the complainant has not received any reply within 30 days after the bank received the complaint."
+  },
+  {
+    "access": "Branch_Staff",
+    "question": "Who is a BC sub-agent?",
+    "reference": "A BC sub-agent is a natural person engaged by a Juridical BC and authorised by the bank to deliver banking and other financial services, and incidental or ancillary activities, from among those entrusted to the Juridical BC by the bank."
+  },
+  {
+    "access": "Branch_Staff",
+    "question": "Whose approval is needed to close or merge a banking outlet in a rural centre?",
+    "reference": "Any banking outlet in a rural centre, and a sole banking outlet in a semi-urban centre, needs the approval of the District Consultative Committee (DCC) / District Level Review Committee (DLRC) for merger, closure, or shifting outside the revenue centre."
+  },
+  {
     "access": "Compliance_officer",
     "question": "What does Chapter IV of the Commercial Banks - Compliance Function Directions, 2026 cover?",
     "reference": "Chapter IV covers the Chief Compliance Officer: appointment, authority, stature and independence, reporting requirements, and roles and responsibilities."
+  },
+  {
+    "access": "Compliance_officer",
+    "question": "What is the maximum age for appointing a Chief Compliance Officer?",
+    "reference": "The CCO shall not be more than 55 years of age at the time of appointment. If the person is above 55 but has had continuous association with the Compliance function, the age limit of 55 may be taken as of the date that continuous association started."
+  },
+  {
+    "access": "Compliance_officer",
+    "question": "What is the minimum tenure of a Chief Compliance Officer, and can the CCO be removed earlier?",
+    "reference": "The CCO is appointed for a minimum fixed tenure of not less than three years. The CCO may be transferred or removed before completing the tenure only in exceptional circumstances, with the explicit prior approval of the Board, after a well-defined and transparent internal administrative procedure."
+  },
+  {
+    "access": "Compliance_officer",
+    "question": "How often must the Board or Audit Committee review the Compliance function?",
+    "reference": "The Board or the Audit Committee of the Board shall review the Compliance function on a quarterly basis, and a detailed annual review should also be placed before the Board / ACB. The Chief Compliance Officer should be an invitee to these meetings."
+  },
+  {
+    "access": "Internal_Auditor",
+    "question": "What is the maximum tenure of an external concurrent auditor?",
+    "reference": "The continuous tenure of an external concurrent auditor with the bank must not exceed five years, and no concurrent auditor may continue with the same branch or business unit for more than three years."
+  },
+  {
+    "access": "Internal_Auditor",
+    "question": "What is the age limit for retired staff engaged as concurrent auditors?",
+    "reference": "The age limit for retired staff engaged as concurrent auditors must not exceed 70 years."
+  },
+  {
+    "access": "Internal_Auditor",
+    "question": "To whom must fraudulent transactions detected in concurrent audit be reported?",
+    "reference": "Fraudulent transactions must immediately be reported to the Internal Audit Department (Head Office), the Chief Vigilance Officer, and the Branch Managers concerned, unless the branch manager is involved."
+  },
+  {
+    "access": "Internal_Auditor",
+    "question": "Can a partner of a Chartered Accountant firm be appointed as concurrent auditor if another partner of the same firm is a director of the bank?",
+    "reference": "No. If any partner of a Chartered Accountant firm is a Director on the Board of a bank, no partner of the same firm shall be appointed as concurrent auditor in that bank."
+  },
+  {
+    "access": "Management",
+    "question": "How much time must a bank give a person to respond to a Show Cause Notice before classifying them as fraud?",
+    "reference": "The bank must give the persons or entities served with the Show Cause Notice a reasonable time of not less than 21 days to respond."
+  },
+  {
+    "access": "Management",
+    "question": "Within how many days must a red-flagged account of 3 crore rupees or more be reported, and where?",
+    "reference": "An account with an aggregate exposure of 3 crore rupees and above must be reported in the Red Flagged Account Return on RBI's CRILC platform within seven days of being red flagged."
+  },
+  {
+    "access": "Management",
+    "question": "How long does a bank have to decide whether a red-flagged account is a fraud?",
+    "reference": "Classification of the account as fraud, or removal of its red-flagged status, should ordinarily be completed within 180 days from the date the account was first reported as red-flagged on the CRILC platform. Cases still red-flagged after 180 days must be reported to the Special Committee of the Board for Monitoring and Follow-up of cases of Frauds (SCBMF) with justification, and are subject to supervisory review by RBI."
+  },
+  {
+    "access": "Management",
+    "question": "For how long are persons or entities classified as fraud barred from raising funds?",
+    "reference": "They are debarred from raising funds or seeking additional credit facilities from RBI-regulated financial entities for five years from the date of full repayment of the defrauded amount or the agreed settlement amount."
   }
 ]
