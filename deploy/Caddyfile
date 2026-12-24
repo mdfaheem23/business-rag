@@ -1,0 +1,7 @@
+# Caddy: the public front door in production. Gets and renews a free HTTPS
+# certificate (Let's Encrypt) for SITE_ADDRESS automatically, then passes
+# everything to nginx (frontend), which serves React and /api as on your Mac.
+{$SITE_ADDRESS} {
+    encode gzip
+    reverse_proxy frontend:80
+}
