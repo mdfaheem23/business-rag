@@ -1,5 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 
 const API_URL = import.meta.env.VITE_API_URL ?? "/api";
 const GREETING = { role: "assistant", text: "Hello How Can I Help You ?" };
@@ -88,7 +90,19 @@ export default function Chat() {
           {messages.map((m, i) => (
             <div key={i} className={`row ${m.role}`}>
               {m.role === "assistant" && <div className="avatar">AI</div>}
-              <div className="bubble">{m.text}</div>
+              {m.role === "assistant" ? (
+                // Answers are Markdown (bold, lists, tables). react-markdown never runs raw HTML.
+                <div className="bubble markdown">
+                  <ReactMarkdown
+                    remarkPlugins={[remarkGfm]}
+                    components={{ a: (props) => <a {...props} target="_blank" rel="noreferrer" /> }}
+                  >
+                    {m.text}
+                  </ReactMarkdown>
+                </div>
+              ) : (
+                <div className="bubble">{m.text}</div>
+              )}
             </div>
           ))}
           {sending && (
