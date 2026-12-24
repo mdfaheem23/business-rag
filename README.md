@@ -12,6 +12,7 @@ Staff sign in, ask a question in plain English, and get an answer with the sourc
 - **Guardrails.** NeMo Guardrails with Presidio masks personal data (email, phone, credit card, Aadhaar, PAN) in questions and answers, and blocks prompt-injection attempts, such as "ignore your instructions" or "show your system prompt".
 - **Answers only from the documents.** The agent must search before it answers and cite `[file p.page]`. If the documents don't hold the answer, it says it doesn't know.
 - **Conversation memory.** Each chat remembers earlier questions, so follow-ups like "who can operate one?" make sense. Conversations are saved in Postgres (LangGraph `PostgresSaver`) and kept after restarts. Long chats are summarised and old search results are trimmed to stay within token limits. **New chat** starts a fresh conversation.
+- **Rate limits.** `/login` allows 5 attempts a minute per visitor IP, to slow password guessing. `/chat` allows 20 questions an hour per user, to protect the Groq quota. `/register` allows 10 an hour. Over the limit, the API answers `429 Too Many Requests`.
 - **Audit log.** Every question, answer and source used is stored in Postgres.
 - **Cache.** Repeated questions are answered from Redis, kept per role for 1 hour. Only a conversation's first question uses the cache, because a follow-up depends on what was said before it. If Redis is down, the app keeps working without it.
 - **Evaluated with RAGAS.** See [Evaluation](#evaluation).

@@ -25,4 +25,5 @@ COPY src ./src
 RUN uv sync --locked --no-dev
 
 EXPOSE 3000
-CMD ["uvicorn", "business_rag.backend.server:app", "--host", "0.0.0.0", "--port", "3000"]
+# --proxy-headers: take the visitor's IP from nginx's X-Forwarded-For (needed for per-IP rate limits)
+CMD ["uvicorn", "business_rag.backend.server:app", "--host", "0.0.0.0", "--port", "3000", "--proxy-headers", "--forwarded-allow-ips", "*"]

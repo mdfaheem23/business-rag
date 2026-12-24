@@ -42,4 +42,4 @@ from fastembed import SparseTextEmbedding; Embedder(); Chunker(); SparseTextEmbe
 RUN chown -R user:user /app
 USER user
 EXPOSE 7860
-CMD ["uvicorn", "business_rag.backend.web:web", "--host", "0.0.0.0", "--port", "7860"]
+CMD ["uvicorn", "business_rag.backend.web:web", "--host", "0.0.0.0", "--port", "7860", "--proxy-headers", "--forwarded-allow-ips", "*"]

@@ -29,6 +29,7 @@ dependencies = [
     "ragas>=0.4.4",
     "redis>=8.2.1",
     "sentence-transformers>=6.3.0",
+    "slowapi>=0.1.10",
     "torch>=2.16.0",
     "torchvision>=0.29.2",
 ]

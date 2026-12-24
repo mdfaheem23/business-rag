@@ -50,6 +50,10 @@ export default function Chat() {
         return;
       }
 
+      if (response.status === 429) {
+        throw new Error("You've reached the limit of 20 questions per hour. Please try again later.");
+      }
+
       if (!response.ok) {
         throw new Error(`Request failed (${response.status})`);
       }

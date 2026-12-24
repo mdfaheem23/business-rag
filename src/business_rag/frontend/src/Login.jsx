@@ -21,6 +21,7 @@ export default function Login() {
         body: JSON.stringify({ name, password }),
       });
       if (res.status === 401) throw new Error("Wrong name or password");
+      if (res.status === 429) throw new Error("Too many attempts. Wait a minute and try again.");
       if (!res.ok) throw new Error(`Request failed (${res.status})`);
       const { access_token } = await res.json();
       localStorage.setItem("token", access_token);

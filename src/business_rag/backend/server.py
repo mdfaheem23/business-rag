@@ -12,7 +12,11 @@ from pathlib import Path
 import psycopg
 from langgraph.checkpoint.postgres import PostgresSaver
 from business_rag.backend.db import make_pool
-from business_rag.backend.auth import create_token,current_user,hasher
+from business_rag.backend.auth import create_token,current_user,hasher,SECRET
+import jwt
+from slowapi import Limiter, _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
+from slowapi.util import get_remote_address
 
 SRC_DIR = Path(__file__).resolve().parents[2]      # .../src
 PROJECT_ROOT = SRC_DIR.parent
@@ -53,6 +57,21 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(lifespan=lifespan)
 
+# ---- Rate limits ----
+# A public link means anyone can call the API: limit password guessing on /login,
+# and protect the Groq quota on /chat. Counts are kept in memory and reset on restart.
+def user_or_ip(request: Request):
+    """Count per logged-in user (from the token); fall back to the visitor's IP."""
+    token = request.headers.get("authorization", "").removeprefix("Bearer ")
+    try:
+        return "user:" + jwt.decode(token, SECRET, ["HS256"])["sub"]
+    except jwt.PyJWTError:
+        return "ip:" + get_remote_address(request)
+
+limiter = Limiter(key_func=get_remote_address)   # default: per visitor IP
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)   # answers 429 Too Many Requests
+
 origins = ["http://localhost:5173",
            "http://localhost:6379"]
 
@@ -81,6 +100,7 @@ class Chat(BaseModel):
     thread_id:str | None = Field(None, max_length=64)   # one per conversation; the frontend makes a new one for "New chat"
 
 @app.post("/login")
+@limiter.limit("5/minute")                        # per IP: slows down password guessing
 def login(request:Request,body:LoginRequest):
     user = request.app.state.ledger.get_user(body.name)
     if not user or not hasher.verify(body.password,user["password_hash"]):
@@ -89,6 +109,7 @@ def login(request:Request,body:LoginRequest):
 
 
 @app.post("/register")
+@limiter.limit("10/hour", key_func=user_or_ip)
 def register(request:Request,body:RegisterRequest,user:dict=Depends(current_user)):
     if user["role"] != "Management":
         raise HTTPException(403,"Only Management can create users")
@@ -102,6 +123,7 @@ def register(request:Request,body:RegisterRequest,user:dict=Depends(current_user
 
 
 @app.post("/chat")
+@limiter.limit("20/hour", key_func=user_or_ip)    # per user: each question costs Groq tokens
 def chat(request:Request,body:Chat,user:dict=Depends(current_user)):
     answer = request.app.state.rag.ask(user["user_id"],body.message,user["role"],body.thread_id)
     return {"answer":answer}
