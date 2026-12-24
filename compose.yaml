@@ -22,7 +22,7 @@ services:
       DATABASE_URL: postgresql://postgres:postgres@postgres:5432/business_rag
       REDIS_URL: redis://redis:6379
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"          # only this machine; the browser goes through nginx at /api
     volumes:
       - ./qdrant_db:/app/qdrant_db                  # keep vectors between runs
       - hf_cache:/app/.cache/huggingface            # don't re-download models
@@ -36,7 +36,7 @@ services:
     build:
       context: ./src/business_rag/frontend
       args:
-        VITE_API_URL: http://localhost:3000
+        VITE_API_URL: /api               # nginx passes /api/... to the backend
     ports:
       - "5173:80"
     depends_on:

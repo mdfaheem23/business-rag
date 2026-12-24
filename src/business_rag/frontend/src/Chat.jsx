@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 
-const API_URL = import.meta.env.VITE_API_URL ?? "http://127.0.0.1:3000";
+const API_URL = import.meta.env.VITE_API_URL ?? "/api";
 const GREETING = { role: "assistant", text: "Hello How Can I Help You ?" };
 // One id per conversation, so the backend can remember what was said earlier in it
 const newThreadId = () => Date.now().toString(36) + Math.random().toString(36).slice(2);

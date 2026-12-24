@@ -19,16 +19,19 @@ Staff sign in, ask a question in plain English, and get an answer with the sourc
 ## How it works
 
 ```
-Browser (React) ──► FastAPI ──► Redis cache ──hit──► answer
-                       │
-                       └─miss─► LangChain agent ──► Guardrails (input)
-                                     │
-                                     ├─► search_document tool ──► Qdrant (filtered by role)
-                                     │
-                                     └─► Groq LLM ──► Guardrails (output) ──► answer
-                                                                     │
-                                                              Postgres audit log
+Browser ──► nginx ──/──────► React app (static files)
+              └────/api/──► FastAPI ──► Redis cache ──hit──► answer
+                                  │
+                                  └─miss─► LangChain agent ──► Guardrails (input)
+                                                │
+                                                ├─► search_document tool ──► Qdrant (filtered by role)
+                                                │
+                                                └─► Groq LLM ──► Guardrails (output) ──► answer
+                                                                                │
+                                                                         Postgres audit log
 ```
+
+The browser only talks to nginx. Requests to `/api/...` are passed to the backend with the `/api` prefix removed, so `/api/chat` reaches FastAPI's `/chat`. The page and the API share one address, so there is no CORS setup and no backend URL built into the frontend. On a server, only nginx needs to be public.
 
 When the server starts, it reads any PDF in `src/data/<role>/` that isn't in the vector store yet. Each PDF is split into chunks of up to 512 tokens, embedded and stored. Files that are already indexed are skipped.
 
@@ -71,8 +74,10 @@ The first start is slow. It downloads the models and indexes the PDFs. Later sta
 | Service | URL |
 |---|---|
 | Web app | http://localhost:5173 |
-| API | http://localhost:3000 |
-| API docs | http://localhost:3000/docs |
+| API (through nginx) | http://localhost:5173/api |
+| API docs (this machine only) | http://localhost:3000/docs |
+
+The backend's port 3000 is published on `127.0.0.1` only, so it can be reached from your own machine (for `/docs` and testing) but not from your network. Everyone else goes through nginx.
 
 **3. Create the first user.** Only a Management user can create accounts, so the first one has to be added by hand:
 
@@ -126,7 +131,7 @@ uv run uvicorn business_rag.backend.server:app --port 3000 --reload
 # Frontend (in another terminal)
 cd src/business_rag/frontend
 npm install
-npm run dev        # http://localhost:5173
+npm run dev        # http://localhost:5173 — Vite passes /api/... to the backend on :3000, like nginx does
 ```
 
 Defaults are `DATABASE_URL=postgresql://postgres:postgres@localhost:5432/business_rag` and `REDIS_URL=redis://localhost:6379`. Set either variable in `.env` to override it.
