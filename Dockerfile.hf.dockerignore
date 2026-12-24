@@ -1,0 +1,13 @@
+# Used for Dockerfile.hf only (the compose images use .dockerignore).
+# Unlike .dockerignore, the frontend source and qdrant_db are needed here.
+.env
+.env.*
+.venv
+.git
+**/__pycache__
+**/.DS_Store
+**/node_modules
+src/business_rag/frontend/dist
+src/business_rag/backend/qdrant_db
+src/images
+qdrant_db/.lock

@@ -9,10 +9,9 @@ from business_rag.backend.cache import Cache
 from business_rag.backend.rag import RAG
 from business_rag.backend.documents import DocumentLoader
 from pathlib import Path
-import os
 import psycopg
-from psycopg.rows import dict_row
 from langgraph.checkpoint.postgres import PostgresSaver
+from business_rag.backend.db import make_pool
 from business_rag.backend.auth import create_token,current_user,hasher
 
 SRC_DIR = Path(__file__).resolve().parents[2]      # .../src
@@ -24,17 +23,16 @@ async def lifespan(app: FastAPI):
     vector_db = None
     ledger = None
     cache = None
-    memory_conn = None
+    pool = None
 
     try:
         embedder = Embedder()
         vector_db = VectorStore(path=str(PROJECT_ROOT / "qdrant_db"))
-        ledger = Ledger()
+        pool = make_pool()     # Postgres connections, shared by the ledger and conversation memory
+        ledger = Ledger(pool)
         cache = Cache()
         # Conversation memory, saved in Postgres so it survives restarts
-        memory_conn = psycopg.connect(os.getenv("DATABASE_URL", "postgresql://postgres:postgres@localhost:5432/business_rag"),
-                                      autocommit=True, prepare_threshold=0, row_factory=dict_row)
-        checkpointer = PostgresSaver(memory_conn)
+        checkpointer = PostgresSaver(pool)
         checkpointer.setup()   # creates its tables the first time
         docs = DocumentLoader().documents(str(SRC_DIR),skip=vector_db.stored_files())
         
@@ -48,10 +46,8 @@ async def lifespan(app: FastAPI):
     finally:
         if cache is not None:
             cache.r.close()
-        if ledger is not None:
-            ledger.conn.close()
-        if memory_conn is not None:
-            memory_conn.close()
+        if pool is not None:
+            pool.close()
         if vector_db is not None:
             vector_db.client.close()
 

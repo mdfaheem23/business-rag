@@ -1,0 +1,45 @@
+# ---- One-container image for Hugging Face Spaces ----
+# deploy_hf.sh copies this in as the Space's Dockerfile. For local Docker, use Dockerfile + compose.yaml.
+
+# Stage 1: build the React app (it calls /api, served by the same container)
+FROM node:22-alpine AS web
+WORKDIR /web
+COPY src/business_rag/frontend/package*.json ./
+RUN npm ci
+COPY src/business_rag/frontend/ ./
+RUN npm run build
+
+# Stage 2: Python app that serves the API and the built React files
+FROM python:3.12-slim
+COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /bin/
+RUN apt-get update && apt-get install -y --no-install-recommends libgl1 libglib2.0-0 \
+    && rm -rf /var/lib/apt/lists/*
+
+# Spaces run the container as user 1000
+RUN useradd -m -u 1000 user
+WORKDIR /app
+ENV UV_COMPILE_BYTECODE=1 \
+    UV_NO_CACHE=1 \
+    UV_LINK_MODE=copy \
+    HF_HOME=/app/.cache/huggingface \
+    FASTEMBED_CACHE_PATH=/app/.cache/fastembed \
+    FRONTEND_DIST=/app/web \
+    PATH="/app/.venv/bin:$PATH"
+
+COPY pyproject.toml uv.lock README.md ./
+RUN uv sync --locked --no-dev --no-install-project
+COPY src ./src
+RUN uv sync --locked --no-dev
+
+# Search index built on your machine, so the Space never re-indexes the PDFs
+COPY qdrant_db ./qdrant_db
+COPY --from=web /web/dist ./web
+
+# Download the models now, so waking the Space doesn't wait for downloads
+RUN python -c "from business_rag.backend.embedding import Embedder; from business_rag.backend.chunking import Chunker; \
+from fastembed import SparseTextEmbedding; Embedder(); Chunker(); SparseTextEmbedding('Qdrant/bm25')"
+
+RUN chown -R user:user /app
+USER user
+EXPOSE 7860
+CMD ["uvicorn", "business_rag.backend.web:web", "--host", "0.0.0.0", "--port", "7860"]
