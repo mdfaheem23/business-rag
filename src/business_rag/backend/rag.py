@@ -16,7 +16,9 @@ class RAG:
     # Leave it as None (e.g. in evals) and every question is answered on its own.
     def __init__(self, store, embeddings, ledger, cache, models="qwen/qwen3.8-27b", checkpointer=None):
         self.store, self.embedder, self.ledger, self.cache = store, embeddings, ledger, cache
-        self.llm = ChatGroq(model=models, max_retries=10)
+        # max_tokens caps each answer. Without it Groq assumes the worst case, and on the
+        # free tier (about 1,000 output tokens a minute) rejects the request as "too large".
+        self.llm = ChatGroq(model=models, max_retries=10, max_tokens=700)
         self.checkpointer = checkpointer
 
     def agent(self, access, sources):

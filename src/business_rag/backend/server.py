@@ -1,4 +1,5 @@
 from fastapi import FastAPI,Request,Depends,HTTPException
+import groq
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from contextlib import asynccontextmanager
@@ -149,5 +150,8 @@ def register(request:Request,body:RegisterRequest,user:dict=Depends(current_user
 @app.post("/chat")
 @limiter.limit("20/hour", key_func=user_or_ip)    # per user: each question costs Groq tokens
 def chat(request:Request,body:Chat,user:dict=Depends(current_user)):
-    answer = request.app.state.rag.ask(user["user_id"],body.message,user["role"],body.thread_id)
+    try:
+        answer = request.app.state.rag.ask(user["user_id"],body.message,user["role"],body.thread_id)
+    except groq.RateLimitError:   # the Groq account's own limit, shared by every visitor
+        raise HTTPException(503,"The AI service is busy right now (usage limit reached). Please try again in a minute.")
     return {"answer":answer}

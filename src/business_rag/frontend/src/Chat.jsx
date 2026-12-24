@@ -55,7 +55,8 @@ export default function Chat() {
       }
 
       if (!response.ok) {
-        throw new Error(`Request failed (${response.status})`);
+        const data = await response.json().catch(() => ({}));
+        throw new Error(data.detail ?? `Request failed (${response.status})`);
       }
 
       const data = await response.json();
