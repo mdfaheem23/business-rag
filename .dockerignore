@@ -1,0 +1,10 @@
+# Keep the build context small and keep secrets out of the image
+.env
+.venv
+.git
+**/__pycache__
+**/.DS_Store
+node_modules
+qdrant_db
+src/business_rag/backend/qdrant_db
+src/business_rag/frontend
