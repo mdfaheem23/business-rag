@@ -64,6 +64,16 @@ JWT_SECRET=any-long-random-string
 
 To generate a secret: `python3 -c "import secrets; print(secrets.token_hex(32))"`
 
+Optional, a public demo account:
+
+```env
+DEMO_PASSWORD=demo123        # turns the demo on; leave it out to turn it off
+DEMO_USER=demo               # default
+DEMO_ROLE=Branch_Staff       # default; any role except Management
+```
+
+With `DEMO_PASSWORD` set, the server creates (or resets) the demo user at startup, and the login page shows a **Try the demo** box that fills in the details. The demo can't be Management, so it can't create users. Everyone shares the demo account, so its 20 questions an hour are counted per visitor IP rather than per account.
+
 **2. Start everything:**
 
 ```bash
@@ -96,6 +106,7 @@ Sign in at http://localhost:5173 as `admin` / `change-me`. Use that account to c
 
 | Method | Path | Auth | Body | Returns |
 |---|---|---|---|---|
+| `GET` | `/demo` | — | — | `{"enabled", "name"?, "password"?, "role"?}` |
 | `POST` | `/login` | — | `{"name", "password"}` | `{"access_token", "role"}` |
 | `POST` | `/register` | Management token | `{"name", "password", "role"}` | `{"created", "role"}` |
 | `POST` | `/chat` | Any token | `{"message", "thread_id"?}` | `{"answer"}` |

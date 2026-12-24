@@ -9,6 +9,7 @@ from business_rag.backend.cache import Cache
 from business_rag.backend.rag import RAG
 from business_rag.backend.documents import DocumentLoader
 from pathlib import Path
+import os
 import psycopg
 from langgraph.checkpoint.postgres import PostgresSaver
 from business_rag.backend.db import make_pool
@@ -21,6 +22,14 @@ from slowapi.util import get_remote_address
 SRC_DIR = Path(__file__).resolve().parents[2]      # .../src
 PROJECT_ROOT = SRC_DIR.parent
 ROLES = {p.name for p in (SRC_DIR / "data").iterdir() if p.is_dir()}   # roles = folders in src/data
+
+# Public demo account, shown on the login page so visitors can try the app.
+# On only when DEMO_PASSWORD is set. Never Management, so it can't create users.
+DEMO_USER = os.getenv("DEMO_USER", "demo")
+DEMO_PASSWORD = os.getenv("DEMO_PASSWORD")
+DEMO_ROLE = os.getenv("DEMO_ROLE", "Branch_Staff")
+if DEMO_PASSWORD and (DEMO_ROLE not in ROLES or DEMO_ROLE == "Management"):
+    raise RuntimeError(f"DEMO_ROLE must be one of {sorted(ROLES - {'Management'})}")
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -45,6 +54,9 @@ async def lifespan(app: FastAPI):
         rag = RAG(vector_db,embedder,ledger,cache,checkpointer=checkpointer)
         app.state.rag = rag
         app.state.ledger = ledger
+        app.state.demo_id = None
+        if DEMO_PASSWORD:   # create the demo user, or reset its password and role
+            app.state.demo_id = str(ledger.upsert_user(DEMO_USER, hasher.hash(DEMO_PASSWORD), DEMO_ROLE))
         yield
 
     finally:
@@ -61,12 +73,16 @@ app = FastAPI(lifespan=lifespan)
 # A public link means anyone can call the API: limit password guessing on /login,
 # and protect the Groq quota on /chat. Counts are kept in memory and reset on restart.
 def user_or_ip(request: Request):
-    """Count per logged-in user (from the token); fall back to the visitor's IP."""
+    """Count per logged-in user (from the token); fall back to the visitor's IP.
+    The demo account is shared by every visitor, so it's counted per IP instead."""
     token = request.headers.get("authorization", "").removeprefix("Bearer ")
     try:
-        return "user:" + jwt.decode(token, SECRET, ["HS256"])["sub"]
+        user_id = jwt.decode(token, SECRET, ["HS256"])["sub"]
     except jwt.PyJWTError:
         return "ip:" + get_remote_address(request)
+    if user_id == getattr(request.app.state, "demo_id", None):
+        return "demo:" + get_remote_address(request)
+    return "user:" + user_id
 
 limiter = Limiter(key_func=get_remote_address)   # default: per visitor IP
 app.state.limiter = limiter
@@ -85,6 +101,14 @@ app.add_middleware(CORSMiddleware,
 @app.get("/")
 def setup():
     return {"message":"Server started"}
+
+
+@app.get("/demo")
+def demo():
+    """Tells the login page whether to show the demo account."""
+    if not DEMO_PASSWORD:
+        return {"enabled":False}
+    return {"enabled":True,"name":DEMO_USER,"password":DEMO_PASSWORD,"role":DEMO_ROLE}
 
 class LoginRequest(BaseModel):
     name : str

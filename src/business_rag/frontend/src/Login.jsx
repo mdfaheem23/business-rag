@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 const API_URL = import.meta.env.VITE_API_URL ?? "/api";
@@ -8,7 +8,21 @@ export default function Login() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [demo, setDemo] = useState(null);
   const navigate = useNavigate();
+
+  // Ask the backend whether a public demo account is available
+  useEffect(() => {
+    fetch(`${API_URL}/demo`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => d?.enabled && setDemo(d))
+      .catch(() => {});
+  }, []);
+
+  const useDemo = () => {
+    setName(demo.name);
+    setPassword(demo.password);
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -45,6 +59,18 @@ export default function Login() {
                onChange={(e) => setPassword(e.target.value)} required />
         <button type="submit" disabled={loading}>{loading ? "Signing in…" : "Enter"}</button>
         {error && <p className="error" role="alert">{error}</p>}
+        {demo && (
+          <div className="demo">
+            <p>
+              <strong>Try the demo</strong>
+              <br />
+              <code>{demo.name}</code> / <code>{demo.password}</code> ({demo.role.replace("_", " ")})
+            </p>
+            <button type="button" className="demo-button" onClick={useDemo}>
+              Fill in demo login
+            </button>
+          </div>
+        )}
       </form>
     </div>
   );

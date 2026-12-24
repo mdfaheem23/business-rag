@@ -37,6 +37,14 @@ class Ledger:
     def create_user(self,name,password_hash,role):
         self.execute("INSERT INTO users (name, password_hash, role) VALUES(%s,%s,%s)",(name,password_hash,role))
 
+    def upsert_user(self,name,password_hash,role):
+        """Create the user, or reset its password and role if it exists. Returns its id."""
+        rows = self.execute(
+            """INSERT INTO users (name, password_hash, role) VALUES(%s,%s,%s)
+               ON CONFLICT (name) DO UPDATE SET password_hash=EXCLUDED.password_hash, role=EXCLUDED.role
+               RETURNING id""",(name,password_hash,role))
+        return rows[0]["id"]
+
     def log(self,user_id,access,question,answer,sources):
         self.execute(
             "INSERT INTO queries (user_id, access, question, answer, sources) VALUES(%s,%s,%s,%s,%s)",

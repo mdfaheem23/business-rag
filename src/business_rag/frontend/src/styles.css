@@ -72,6 +72,25 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
   font-size: 0.875rem;
 }
 
+.demo {
+  margin-top: 1.2rem;
+  padding: 0.8rem 0.9rem;
+  border: 1px dashed var(--border);
+  border-radius: 10px;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+.demo p { margin: 0 0 0.6rem; }
+.demo strong { color: var(--text); }
+.demo code { color: var(--text); }
+.login-form .demo-button {
+  width: 100%;
+  margin-top: 0;
+  background: transparent;
+  border: 1px solid var(--accent);
+  color: var(--accent);
+}
+
 /* Chat */
 .chat-page { height: 100%; display: flex; flex-direction: column; }
 
