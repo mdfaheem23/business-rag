@@ -8,3 +8,4 @@ dist/
 qdrant_db/
 .DS_Store
 .python-version
+src/evals/progress.json
