@@ -36,4 +36,4 @@ rails:
     
   output:
     flows:
-      - mask sensitive data on input
+      - mask sensitive data on output
